@@ -1,0 +1,65 @@
+===== [2026-12-13 19:56:30 +0000] Уровень 6: SSH на ВМ, hostname и ip -brief address =====
+Warning: Permanently added '51.250.78.250' (ED25519) to the list of known hosts.
+$ hostname
+hw4-bastion
+$ ip -brief address
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             UP             10.10.0.22/24 metric 100 fe80::d20d:deff:fe36:152c/64 
+
+===== [2026-12-13 19:56:34 +0000] Ждём, пока балансировщик увидит обе ВМ (до 10 минут) =====
+Обе ВМ отвечают
+
+===== [2026-12-13 19:56:35 +0000] Проверка 1: запросы на балансировщик 51.250.84.108 =====
+19:56:35  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
+19:56:35  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:56:35  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
+19:56:35  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:56:35  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
+19:56:35  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:56:36  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:56:36  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
+19:56:36  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
+19:56:36  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
+
+===== [2026-12-13 19:56:36 +0000] Проверка 3: прямой доступ закрыт (сервисы при этом работают) =====
+--- сервис на самой ВМ 10.10.0.19
+Warning: Permanently added '10.10.0.19' (ED25519) to the list of known hosts.
+vm-1
+active
+{"status": "ok", "hostname": "vm-1"}
+--- из hw4-bastion на 10.10.0.19:8080 (ожидается timeout)
+curl: (28) Connection timed out after 5002 milliseconds
+curl exit code: 28
+--- сервис на самой ВМ 10.10.0.6
+Warning: Permanently added '10.10.0.6' (ED25519) to the list of known hosts.
+vm-2
+active
+{"status": "ok", "hostname": "vm-2"}
+--- из hw4-bastion на 10.10.0.6:8080 (ожидается timeout)
+curl: (28) Connection timed out after 5002 milliseconds
+curl exit code: 28
+
+===== [2026-12-13 19:56:51 +0000] Проверка 2: останавливаем сервис на vm-1 =====
+web on vm-1: inactive
+Ждём 30 секунд, чтобы сработали health checks
+
+===== [2026-12-13 19:57:21 +0000] Запросы после остановки vm-1 (все должны быть от vm-2) =====
+19:57:21  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:22  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+
+===== [2026-12-13 19:57:23 +0000] Возвращаем сервис на vm-1 =====
+web on vm-1: active
+19:57:43  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:44  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
+19:57:44  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
+19:57:44  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:44  {"message": "Hello from vm-2", "hostname": "vm-2"}  HTTP 200
+19:57:44  {"message": "Hello from vm-1", "hostname": "vm-1"}  HTTP 200
